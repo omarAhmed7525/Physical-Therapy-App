@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:physical_therapy/core/utils/commission_utils.dart';
 import 'package:physical_therapy/core/utils/conflict_utils.dart';
 import 'package:physical_therapy/core/utils/debt_calculator.dart';
+import 'package:physical_therapy/core/utils/home_program_message.dart';
 import 'package:physical_therapy/core/utils/legacy_time_parser.dart';
 import 'package:physical_therapy/core/utils/maps_route_builder.dart';
 import 'package:physical_therapy/core/utils/maps_url_parser.dart';
+import 'package:physical_therapy/core/utils/message_signature.dart';
 import 'package:physical_therapy/core/utils/phone_utils.dart';
 import 'package:physical_therapy/core/utils/plan_calculator.dart';
 import 'package:physical_therapy/models/debt_payment_model.dart';
+import 'package:physical_therapy/models/home_exercise_model.dart';
 import 'package:physical_therapy/models/patient_model.dart';
 import 'package:physical_therapy/models/session_model.dart';
 
@@ -744,6 +747,152 @@ void main() {
       expect(parseLatLngFromMapsUrl(''), isNull);
       expect(parseLatLngFromMapsUrl('not a url'), isNull);
       expect(parseLatLngFromMapsUrl('95.0, 31.0'), isNull);
+    });
+  });
+
+  group('MessageSignature & HomeProgramMessage (H1)', () {
+    test('signature with a name', () {
+      expect(buildMessageSignature('أحمد'), 'دكتور أحمد');
+      expect(buildMessageSignature('  محمد  '), 'دكتور محمد');
+    });
+
+    test('signature fallback for null/empty/whitespace name', () {
+      expect(buildMessageSignature(null), 'عيادة العلاج الطبيعي');
+      expect(buildMessageSignature(''), 'عيادة العلاج الطبيعي');
+      expect(buildMessageSignature('   '), 'عيادة العلاج الطبيعي');
+    });
+
+    test('one exercise with a link', () {
+      final msg = buildHomeProgramMessage(
+        patientName: 'علي',
+        weekdayText: 'السبت',
+        dateText: '2026/12/05',
+        exercises: const [
+          HomeExerciseModel(
+            text: 'تمرين إطالة للظهر 10 مرات',
+            videoUrl: 'https://youtu.be/abc123',
+          ),
+        ],
+        doctorName: 'أحمد',
+      );
+      expect(
+        msg,
+        'السلام عليكم علي،\n'
+        'البرنامج المنزلي المطلوب منك بعد جلسة يوم السبت 2026/12/05:\n'
+        '\n'
+        'تمرين 1:\n'
+        'تمرين إطالة للظهر 10 مرات\n'
+        'https://youtu.be/abc123\n'
+        '\n'
+        'دكتور أحمد',
+      );
+      expect(msg.endsWith(' '), isFalse);
+      expect(msg.endsWith('\n'), isFalse);
+    });
+
+    test('two text-only exercises', () {
+      final msg = buildHomeProgramMessage(
+        patientName: 'سارة',
+        weekdayText: 'الأحد',
+        dateText: '2026/12/06',
+        exercises: const [
+          HomeExerciseModel(text: 'تمرين أول'),
+          HomeExerciseModel(text: 'تمرين ثاني'),
+        ],
+        doctorName: '',
+      );
+      expect(
+        msg,
+        'السلام عليكم سارة،\n'
+        'البرنامج المنزلي المطلوب منك بعد جلسة يوم الأحد 2026/12/06:\n'
+        '\n'
+        'تمرين 1:\n'
+        'تمرين أول\n'
+        '\n'
+        'تمرين 2:\n'
+        'تمرين ثاني\n'
+        '\n'
+        'عيادة العلاج الطبيعي',
+      );
+    });
+
+    test('empty exercises skipped and numbering stays sequential', () {
+      final msg = buildHomeProgramMessage(
+        patientName: 'منى',
+        weekdayText: 'الاثنين',
+        dateText: '2026/12/07',
+        exercises: const [
+          HomeExerciseModel(text: '   ', videoUrl: '  '),
+          HomeExerciseModel(text: 'تمرين فعلي 1'),
+          HomeExerciseModel(text: ''),
+          HomeExerciseModel(text: 'تمرين فعلي 2'),
+        ],
+        doctorName: 'خالد',
+      );
+      expect(
+        msg,
+        'السلام عليكم منى،\n'
+        'البرنامج المنزلي المطلوب منك بعد جلسة يوم الاثنين 2026/12/07:\n'
+        '\n'
+        'تمرين 1:\n'
+        'تمرين فعلي 1\n'
+        '\n'
+        'تمرين 2:\n'
+        'تمرين فعلي 2\n'
+        '\n'
+        'دكتور خالد',
+      );
+    });
+
+    test('link-only exercise is kept', () {
+      final msg = buildHomeProgramMessage(
+        patientName: 'عمر',
+        weekdayText: 'الثلاثاء',
+        dateText: '2026/12/08',
+        exercises: const [
+          HomeExerciseModel(text: '  ', videoUrl: 'https://example.com/v1'),
+        ],
+        doctorName: 'أحمد',
+      );
+      expect(
+        msg,
+        'السلام عليكم عمر،\n'
+        'البرنامج المنزلي المطلوب منك بعد جلسة يوم الثلاثاء 2026/12/08:\n'
+        '\n'
+        'تمرين 1:\n'
+        'https://example.com/v1\n'
+        '\n'
+        'دكتور أحمد',
+      );
+    });
+
+    test('SessionModel.fromMap tolerates missing or malformed homeProgram', () {
+      final missing = SessionModel.fromMap({
+        'patientId': 'p1',
+        'price': 100,
+        'paidAmount': 100,
+        'remainingAmount': 0,
+        'status': 'completed',
+        'notes': '',
+      }, 's1');
+      expect(missing.homeProgram, isEmpty);
+
+      final malformed = SessionModel.fromMap({
+        'patientId': 'p1',
+        'price': 100,
+        'paidAmount': 100,
+        'remainingAmount': 0,
+        'status': 'completed',
+        'notes': '',
+        'homeProgram': [
+          'not a map',
+          123,
+          {'text': 'تمرين صحيح', 'videoUrl': 'https://example.com'},
+        ],
+      }, 's2');
+      expect(malformed.homeProgram.length, 1);
+      expect(malformed.homeProgram.first.text, 'تمرين صحيح');
+      expect(malformed.homeProgram.first.videoUrl, 'https://example.com');
     });
   });
 }

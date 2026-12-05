@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:physical_therapy/models/home_exercise_model.dart';
 
 // ── Session Status ─────────────────────────────────────────────────────────────
 
@@ -56,6 +57,7 @@ class SessionModel {
   final double remainingAmount;
   final SessionStatus status;
   final String notes;
+  final List<HomeExerciseModel> homeProgram;
 
   const SessionModel({
     required this.id,
@@ -67,6 +69,7 @@ class SessionModel {
     required this.remainingAmount,
     required this.status,
     required this.notes,
+    this.homeProgram = const [],
   });
 
   // ── Convenience getters ─────────────────────────────────────────────────────
@@ -90,6 +93,17 @@ class SessionModel {
     String? fallbackPatientId,
   ]) {
     final patientId = (map['patientId'] as String?) ?? fallbackPatientId ?? '';
+    final rawHomeProgram = map['homeProgram'];
+    final List<HomeExerciseModel> parsedHomeProgram = [];
+    if (rawHomeProgram is List) {
+      for (final item in rawHomeProgram) {
+        if (item is Map) {
+          parsedHomeProgram.add(
+            HomeExerciseModel.fromMap(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
+    }
     return SessionModel(
       id: docId,
       patientId: patientId,
@@ -100,6 +114,7 @@ class SessionModel {
       remainingAmount: (map['remainingAmount'] as num?)?.toDouble() ?? 0.0,
       status: sessionStatusFromValue(map['status'] as String?),
       notes: map['notes'] as String? ?? '',
+      homeProgram: parsedHomeProgram,
     );
   }
 
@@ -115,6 +130,7 @@ class SessionModel {
       'remainingAmount': remainingAmount,
       'status': status.toValue(),
       'notes': notes,
+      'homeProgram': homeProgram.map((e) => e.toMap()).toList(),
     };
   }
 
@@ -130,6 +146,7 @@ class SessionModel {
     double? remainingAmount,
     SessionStatus? status,
     String? notes,
+    List<HomeExerciseModel>? homeProgram,
   }) {
     return SessionModel(
       id: id ?? this.id,
@@ -141,6 +158,7 @@ class SessionModel {
       remainingAmount: remainingAmount ?? this.remainingAmount,
       status: status ?? this.status,
       notes: notes ?? this.notes,
+      homeProgram: homeProgram ?? this.homeProgram,
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:physical_therapy/core/utils/commission_utils.dart';
 import 'package:physical_therapy/core/utils/conflict_utils.dart';
 import 'package:physical_therapy/core/utils/date_helper.dart';
+import 'package:physical_therapy/models/home_exercise_model.dart';
 import 'package:physical_therapy/models/session_model.dart';
 import 'package:physical_therapy/repositories/session_repository.dart';
 import 'package:physical_therapy/repositories/patient_repository.dart';
@@ -88,6 +89,7 @@ class SessionProvider extends ChangeNotifier {
     required double paidAmount,
     required SessionStatus status,
     required String notes,
+    List<HomeExerciseModel> homeProgram = const [],
   }) async {
     _isLoading = true;
     _error = null;
@@ -121,6 +123,7 @@ class SessionProvider extends ChangeNotifier {
         remainingAmount: remainingAmount,
         status: status,
         notes: notes,
+        homeProgram: homeProgram,
       );
 
       final newId = await _sessionRepository.addSession(newSession);
@@ -154,6 +157,7 @@ class SessionProvider extends ChangeNotifier {
     required double paidAmount,
     required SessionStatus status,
     required String notes,
+    List<HomeExerciseModel> homeProgram = const [],
   }) async {
     _isLoading = true;
     _error = null;
@@ -187,6 +191,7 @@ class SessionProvider extends ChangeNotifier {
         remainingAmount: remainingAmount,
         status: status,
         notes: notes,
+        homeProgram: homeProgram,
       );
 
       await _sessionRepository.updateSession(updatedSession);
