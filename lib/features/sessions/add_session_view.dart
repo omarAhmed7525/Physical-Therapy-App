@@ -3,12 +3,14 @@ import 'package:physical_therapy/core/constants/app_colors.dart';
 import 'package:physical_therapy/core/services/reminder_service.dart';
 import 'package:physical_therapy/core/utils/date_helper.dart';
 import 'package:physical_therapy/core/utils/plan_calculator.dart';
+import 'package:physical_therapy/models/home_exercise_model.dart';
 import 'package:physical_therapy/models/session_model.dart';
 import 'package:physical_therapy/providers/patient_provider.dart';
 import 'package:physical_therapy/providers/session_provider.dart';
 import 'package:physical_therapy/widgets/custom_button.dart';
 import 'package:physical_therapy/widgets/custom_textfield.dart';
 import 'package:physical_therapy/widgets/duration_field.dart';
+import 'package:physical_therapy/widgets/home_program_editor.dart';
 import 'package:provider/provider.dart';
 
 /// Arguments for opening the Add Session view.
@@ -48,6 +50,7 @@ class _AddSessionViewState extends State<AddSessionView> {
   int _selectedDurationMinutes = 60;
   late SessionStatus _selectedStatus;
   bool _userManuallyChangedStatus = false;
+  List<HomeExerciseModel> _homeProgram = [];
 
   @override
   void initState() {
@@ -170,6 +173,7 @@ class _AddSessionViewState extends State<AddSessionView> {
       paidAmount: paid,
       status: _selectedStatus,
       notes: _notesController.text.trim(),
+      homeProgram: _homeProgram,
     );
 
     if (mounted) {
@@ -451,6 +455,15 @@ class _AddSessionViewState extends State<AddSessionView> {
                 hint: 'اكتب التمارين التي تم إجراؤها أو الملاحظات الطبية...',
                 prefixIcon: Icons.description,
                 maxLines: 3,
+              ),
+              const SizedBox(height: 24),
+
+              // ── Home Program ───────────────────────────────────────────────
+              HomeProgramEditor(
+                initial: _homeProgram,
+                onChanged: (list) {
+                  _homeProgram = list;
+                },
               ),
               const SizedBox(height: 24),
 
