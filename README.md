@@ -96,6 +96,12 @@ Practitioners can configure their name from **الإعدادات > الحساب 
    flutter run
    ```
 
+## Home Program & Doctor Signature (`feature/home-program`)
+
+- **Session `homeProgram` Field** — `SessionModel` includes `List<HomeExerciseModel> homeProgram` (text + optional `videoUrl`), persisted in Firestore under each session document. Older sessions without `homeProgram` load as empty and save normally.
+- **Home Program Editor** — `HomeProgramEditor` in `AddSessionView` and `EditSessionView` allows adding, editing, validating (`http`/`https` URLs), and removing exercises.
+- **WhatsApp Home Program & Doctor Signature** — `SessionCard` and `TodaySessionCard` display an action button (`إرسال البرنامج المنزلي`) when exercises and a phone number exist, plus a `برنامج منزلي ({count})` chip on `SessionCard`. Both the home program message and existing WhatsApp reminder messages end with `دكتور {displayName}` (or `عيادة العلاج الطبيعي` when no display name is set).
+
 ## Changes in `feature/improvements-2`
 
 ### S1 — Auth State Diagnostics
