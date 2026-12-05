@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:physical_therapy/core/constants/app_colors.dart';
 import 'package:physical_therapy/core/utils/date_helper.dart';
+import 'package:physical_therapy/core/utils/home_program_message.dart';
 import 'package:physical_therapy/core/utils/message_signature.dart';
 import 'package:physical_therapy/core/utils/phone_utils.dart';
 import 'package:physical_therapy/models/session_model.dart';
@@ -41,6 +42,9 @@ class SessionCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final statusColor = _getStatusColor(session.status, theme);
+    final nonEmptyExercisesCount = session.homeProgram
+        .where((e) => e.text.trim().isNotEmpty || (e.videoUrl?.trim().isNotEmpty ?? false))
+        .length;
     final remainingColor = session.remainingAmount > 0
         ? (isDark ? AppColors.darkError : AppColors.lightError)
         : (isDark ? AppColors.darkSuccess : AppColors.lightSuccess);
@@ -120,6 +124,41 @@ class SessionCard extends StatelessWidget {
                         ),
                       if (patientPhone != null && patientPhone!.isNotEmpty)
                         const SizedBox(width: 8),
+                      if (patientPhone != null &&
+                          patientPhone!.isNotEmpty &&
+                          nonEmptyExercisesCount > 0) ...[
+                        IconButton(
+                          icon: Icon(
+                            Icons.fitness_center,
+                            size: 20,
+                            color: theme.colorScheme.primary,
+                          ),
+                          tooltip: 'إرسال البرنامج المنزلي',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () async {
+                            final doctorName =
+                                FirebaseAuth.instance.currentUser?.displayName ?? '';
+                            final message = buildHomeProgramMessage(
+                              patientName: patientName ?? '',
+                              weekdayText: DateFormat('EEEE', 'ar').format(session.date),
+                              dateText: DateFormat('yyyy/MM/dd').format(session.date),
+                              exercises: session.homeProgram,
+                              doctorName: doctorName,
+                            );
+                            final success = await PhoneUtils.launchWhatsApp(
+                              phone: patientPhone!,
+                              message: message,
+                            );
+                            if (!success && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('تعذر فتح واتساب')),
+                              );
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -221,6 +260,29 @@ class SessionCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ],
+              if (nonEmptyExercisesCount > 0) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      'برنامج منزلي ($nonEmptyExercisesCount)',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],

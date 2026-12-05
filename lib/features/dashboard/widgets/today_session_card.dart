@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:physical_therapy/core/constants/app_colors.dart';
 import 'package:physical_therapy/core/utils/date_helper.dart';
+import 'package:physical_therapy/core/utils/home_program_message.dart';
 import 'package:physical_therapy/core/utils/message_signature.dart';
 import 'package:physical_therapy/core/utils/phone_utils.dart';
 import 'package:physical_therapy/models/session_model.dart';
@@ -130,6 +132,36 @@ class TodaySessionCard extends StatelessWidget {
                   tooltip: 'واتساب',
                 ),
                 const SizedBox(width: 8),
+                if (session.homeProgram.any(
+                  (e) => e.text.trim().isNotEmpty || (e.videoUrl?.trim().isNotEmpty ?? false),
+                )) ...[
+                  IconButton.filledTonal(
+                    onPressed: () async {
+                      final doctorName =
+                          FirebaseAuth.instance.currentUser?.displayName ?? '';
+                      final message = buildHomeProgramMessage(
+                        patientName: patientName,
+                        weekdayText: DateFormat('EEEE', 'ar').format(session.date),
+                        dateText: DateFormat('yyyy/MM/dd').format(session.date),
+                        exercises: session.homeProgram,
+                        doctorName: doctorName,
+                      );
+                      final success = await PhoneUtils.launchWhatsApp(
+                        phone: patientPhone!,
+                        message: message,
+                      );
+                      if (!success && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('تعذر فتح واتساب')),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.fitness_center),
+                    color: theme.colorScheme.primary,
+                    tooltip: 'إرسال البرنامج المنزلي',
+                  ),
+                  const SizedBox(width: 8),
+                ],
               ],
               IconButton.filledTonal(
                 onPressed: onCallPressed,
