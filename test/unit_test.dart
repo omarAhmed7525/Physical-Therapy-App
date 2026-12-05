@@ -894,5 +894,24 @@ void main() {
       expect(malformed.homeProgram.first.text, 'تمرين صحيح');
       expect(malformed.homeProgram.first.videoUrl, 'https://example.com');
     });
+
+    test('reminder messages end with doctor signature or fallback (H2)', () {
+      expect(
+        buildTodayReminderMessage(timeText: '10:00 ص', doctorName: 'أحمد'),
+        'مرحباً، تذكير بموعد جلستك اليوم الساعة 10:00 ص\nدكتور أحمد',
+      );
+      expect(
+        buildTodayReminderMessage(timeText: '10:00 ص', doctorName: null),
+        'مرحباً، تذكير بموعد جلستك اليوم الساعة 10:00 ص\nعيادة العلاج الطبيعي',
+      );
+      expect(
+        buildSessionReminderMessage(dateText: '2026/12/05', doctorName: 'سارة'),
+        'مرحباً، تذكير بموعد جلستك يوم 2026/12/05\nدكتور سارة',
+      );
+      expect(
+        buildPatientReminderMessage(patientName: 'علي', doctorName: ''),
+        'مرحباً علي، موعدك القادم في العيادة\nعيادة العلاج الطبيعي',
+      );
+    });
   });
 }

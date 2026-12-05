@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:physical_therapy/core/constants/app_colors.dart';
 import 'package:physical_therapy/core/utils/date_helper.dart';
+import 'package:physical_therapy/core/utils/message_signature.dart';
 import 'package:physical_therapy/core/utils/phone_utils.dart';
 import 'package:physical_therapy/models/session_model.dart';
 import 'package:physical_therapy/widgets/gradient_card.dart';
@@ -105,7 +107,11 @@ class SessionCard extends StatelessWidget {
                           constraints: const BoxConstraints(),
                           onPressed: () {
                             final formattedDate = DateFormat('yyyy/MM/dd').format(session.date);
-                            final message = 'مرحباً، تذكير بموعد جلستك يوم $formattedDate';
+                            final doctorName = FirebaseAuth.instance.currentUser?.displayName;
+                            final message = buildSessionReminderMessage(
+                              dateText: formattedDate,
+                              doctorName: doctorName,
+                            );
                             PhoneUtils.launchWhatsApp(
                               phone: patientPhone!,
                               message: message,

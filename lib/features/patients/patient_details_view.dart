@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:physical_therapy/core/utils/message_signature.dart';
 import 'package:physical_therapy/app/routes.dart';
 import 'package:physical_therapy/core/constants/app_colors.dart';
 import 'package:physical_therapy/core/services/maps_service.dart';
@@ -36,7 +38,11 @@ class _PatientDetailsViewState extends State<PatientDetailsView> {
 
   Future<void> _openWhatsApp() async {
     if (_currentPatient.phone.isEmpty) return;
-    final message = 'مرحباً ${_currentPatient.name}، موعدك القادم في العيادة';
+    final doctorName = FirebaseAuth.instance.currentUser?.displayName;
+    final message = buildPatientReminderMessage(
+      patientName: _currentPatient.name,
+      doctorName: doctorName,
+    );
     final success = await PhoneUtils.launchWhatsApp(
       phone: _currentPatient.phone,
       message: message,

@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:physical_therapy/core/constants/app_colors.dart';
 import 'package:physical_therapy/core/utils/date_helper.dart';
+import 'package:physical_therapy/core/utils/message_signature.dart';
 import 'package:physical_therapy/core/utils/phone_utils.dart';
 import 'package:physical_therapy/models/session_model.dart';
 import 'package:physical_therapy/widgets/gradient_card.dart';
@@ -113,7 +115,11 @@ class TodaySessionCard extends StatelessWidget {
               if (patientPhone != null && patientPhone!.isNotEmpty) ...[
                 IconButton.filledTonal(
                   onPressed: () {
-                    final message = 'مرحباً، تذكير بموعد جلستك اليوم الساعة ${DateHelper.formatTime(session.date)}';
+                    final doctorName = FirebaseAuth.instance.currentUser?.displayName;
+                    final message = buildTodayReminderMessage(
+                      timeText: DateHelper.formatTime(session.date),
+                      doctorName: doctorName,
+                    );
                     PhoneUtils.launchWhatsApp(
                       phone: patientPhone!,
                       message: message,
